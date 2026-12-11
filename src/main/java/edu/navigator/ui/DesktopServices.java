@@ -48,20 +48,23 @@ record DesktopServices(DatabaseManager database, AppServices app) implements Aut
                     new SettingsStore(data.resolve("settings.properties")), auth, materials,
                     new RagTutorService(materials, courses), practice, new QuestionGenerator(courses, repos.questions()), graph);
 
-            if (courses.listCourses().isEmpty()) {
-                Path sample = Files.createTempFile("edunavigator-courses-", ".json");
-                try (var input = DesktopServices.class.getResourceAsStream("/sample-courses.json")) {
-                    if (input == null) throw new IOException("Bundled courses are missing.");
-                    Files.copy(input, sample, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                    for (var course : new FileCourseRepository(sample).findAll()) repos.courses().save(course);
-                } finally {
-                    Files.deleteIfExists(sample);
+            database.initializeOnce(() -> {
+                if (courses.listCourses().isEmpty()) {
+                    Path sample = Files.createTempFile("edunavigator-courses-", ".json");
+                    try (var input = DesktopServices.class.getResourceAsStream("/sample-courses.json")) {
+                        if (input == null) throw new IOException("Bundled courses are missing.");
+                        Files.copy(input, sample, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        for (var course : new FileCourseRepository(sample).findAll()) repos.courses().save(course);
+                    } finally {
+                        Files.deleteIfExists(sample);
+                    }
                 }
-            }
-            auth.seedDemoUsers();
-            practice.seedSampleQuestions();
-            materials.seedSampleMaterials();
-            graph.seedSamplePrerequisites();
+                auth.seedDemoUsers();
+                practice.seedSampleQuestions();
+                materials.seedSampleMaterials();
+                graph.seedSamplePrerequisites();
+                return null;
+            });
             return new DesktopServices(database, app);
         } catch (IOException | RuntimeException failure) {
             try {
@@ -74,11 +77,14 @@ record DesktopServices(DatabaseManager database, AppServices app) implements Aut
     }
 
     Document importMaterial(String courseId, Path source) throws IOException {
-        return app.knowledgeBase().importFile(courseId, source);
+        return database.transaction(() -> app.knowledgeBase().importFile(courseId, source));
     }
 
     void deleteMaterial(String documentId) throws IOException {
-        app.knowledgeBase().delete(documentId);
+        database.transaction(() -> {
+            app.knowledgeBase().delete(documentId);
+            return null;
+        });
     }
 
     @Override public void close() throws IOException { database.close(); }
