@@ -1,7 +1,6 @@
 package edu.navigator.ui;
 
 import edu.navigator.graph.PathStep;
-import edu.navigator.i18n.Language;
 import edu.navigator.quiz.MultipleChoiceQuestion;
 import edu.navigator.quiz.Question;
 import edu.navigator.quiz.TrueFalseQuestion;
@@ -211,11 +210,8 @@ final class LearningViews {
             var tutor = window.tutor();
             if (tutor == null) { window.notice("Connect a provider in Tutor settings first."); return; }
             String question = input.getText();
-            window.job("Waiting for tutor ...", () -> {
-                var answer = app.ragTutor().answer(tutor, courseId, question, Language.EN);
-                app.tutor().record(tutor, courseId, "RAG", question, answer.answer());
-                return answer;
-            }, answer -> display(output, answer.answer() + "\n\n" + passages(answer.sources())));
+            window.job("Waiting for tutor ...", () -> window.desktop.askTutor(tutor, courseId, question),
+                    answer -> display(output, answer.answer() + "\n\n" + passages(answer.sources())));
         });
         controls.add(row(search, ask, button("List materials", () ->
                 window.job("Loading materials ...", () -> app.knowledgeBase().documents(courseId), docs ->

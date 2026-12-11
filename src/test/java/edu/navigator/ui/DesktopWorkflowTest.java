@@ -1,5 +1,6 @@
 package edu.navigator.ui;
 
+import com.sun.net.httpserver.HttpServer;
 import edu.navigator.auth.AuthService;
 import edu.navigator.auth.Permission;
 import edu.navigator.auth.Role;
@@ -8,6 +9,8 @@ import edu.navigator.quiz.MultipleChoiceQuestion;
 import edu.navigator.quiz.Difficulty;
 import edu.navigator.quiz.QuestionRecord;
 import edu.navigator.quiz.QuestionType;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.List;
@@ -19,6 +22,44 @@ import static org.junit.Assert.*;
 
 public class DesktopWorkflowTest {
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
+
+    @Test public void citedTutorAnswerUsesCoursePassagesAndPersistsAcrossRestart() throws Exception {
+        var data = temporary.getRoot().toPath();
+        var requestBody = new java.util.concurrent.atomic.AtomicReference<String>();
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        String question = "What is dependency inversion?";
+        String reply = "Depend on abstractions [1].";
+        server.createContext("/chat/completions", exchange -> {
+            try (exchange) {
+                requestBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                byte[] response = ("{\"choices\":[{\"message\":{\"content\":\"" + reply + "\"}}]}")
+                        .getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, response.length);
+                exchange.getResponseBody().write(response);
+            }
+        });
+        server.start();
+        try {
+            var config = Map.of("DEEPSEEK_API_KEY", "local-test-key", "DEEPSEEK_MODEL", "fixture",
+                    "DEEPSEEK_BASE_URL", "http://127.0.0.1:" + server.getAddress().getPort());
+            try (DesktopServices desktop = DesktopServices.open(data, config)) {
+                var tutor = desktop.app().providerConfig().create("deepseek");
+                var answer = desktop.askTutor(tutor, "COMP603", question);
+                assertEquals(reply, answer.answer());
+                assertFalse(answer.sources().isEmpty());
+                assertTrue(requestBody.get().contains(answer.sources().get(0).chunk().label()));
+            }
+        } finally {
+            server.stop(0);
+        }
+        try (DesktopServices desktop = DesktopServices.open(data, Map.of())) {
+            var history = desktop.app().tutor().history();
+            assertEquals(1, history.size());
+            assertEquals("RAG", history.get(0).purpose());
+            assertEquals(question, history.get(0).question());
+            assertEquals(reply, history.get(0).answer());
+        }
+    }
 
     @Test public void authoredQuestionWithDefaultDifficultyRemainsUsableAfterRestart() throws Exception {
         var data = temporary.getRoot().toPath();

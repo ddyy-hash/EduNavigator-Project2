@@ -12,6 +12,7 @@ import edu.navigator.quiz.QuestionRecord;
 import edu.navigator.quiz.QuestionType;
 import edu.navigator.rag.Chunk;
 import edu.navigator.rag.Document;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -20,6 +21,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public class DerbyRepositoryTest {
@@ -34,6 +36,22 @@ public class DerbyRepositoryTest {
             assertEquals("COMP603", restored.getId());
             assertEquals("OOP", restored.getKnowledgePoints().get(0).getId());
             assertEquals("Classes and objects", restored.getKnowledgePoints().get(0).getDescription());
+        });
+    }
+
+    @Test public void failedPointInsertRollsBackCourseAndOriginalPoints() throws Exception {
+        withDatabase(database -> {
+            Course original = new Course("COMP603", "Original title");
+            original.addKnowledgePoint(new KnowledgePoint("OOP", "Object-oriented design", ""));
+            database.courses().save(original);
+
+            Course replacement = new Course("COMP603", "Uncommitted title");
+            replacement.addKnowledgePoint(new KnowledgePoint("X".repeat(101), "Oversized ID", ""));
+            assertThrows(IOException.class, () -> database.courses().save(replacement));
+
+            Course restored = database.courses().findAll().get(0);
+            assertEquals("Original title", restored.getTitle());
+            assertEquals(List.of("OOP"), restored.getKnowledgePoints().stream().map(KnowledgePoint::getId).toList());
         });
     }
 

@@ -3,6 +3,7 @@ package edu.navigator.ui;
 import edu.navigator.auth.AuthService;
 import edu.navigator.auth.Pbkdf2PasswordHasher;
 import edu.navigator.graph.GraphService;
+import edu.navigator.i18n.Language;
 import edu.navigator.persistence.DatabaseManager;
 import edu.navigator.quiz.AdaptiveSelector;
 import edu.navigator.quiz.PracticeService;
@@ -15,8 +16,10 @@ import edu.navigator.rag.DocumentReaders;
 import edu.navigator.rag.KnowledgeBaseService;
 import edu.navigator.rag.MixedTokenizer;
 import edu.navigator.rag.RagTutorService;
+import edu.navigator.rag.RagAnswer;
 import edu.navigator.repository.FileCourseRepository;
 import edu.navigator.service.CourseService;
+import edu.navigator.service.AiTutor;
 import edu.navigator.service.PlanService;
 import edu.navigator.service.ProviderConfig;
 import edu.navigator.service.SettingsStore;
@@ -74,6 +77,12 @@ record DesktopServices(DatabaseManager database, AppServices app) implements Aut
             }
             throw failure;
         }
+    }
+
+    RagAnswer askTutor(AiTutor tutor, String courseId, String question) throws IOException {
+        var answer = app.ragTutor().answer(tutor, courseId, question, Language.EN);
+        app.tutor().record(tutor, courseId, "RAG", question, answer.answer());
+        return answer;
     }
 
     Document importMaterial(String courseId, Path source) throws IOException {

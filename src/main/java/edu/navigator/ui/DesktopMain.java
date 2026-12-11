@@ -18,6 +18,7 @@ public final class DesktopMain {
         Path directory = Path.of(System.getProperty("edunavigator.data", "data"));
 
         try {
+            javax.swing.JComponent.setDefaultLocale(java.util.Locale.ENGLISH);
             java.nio.file.Files.createDirectories(directory);
             System.setProperty("derby.stream.error.file", directory.toAbsolutePath().resolve("derby.log").toString());
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
