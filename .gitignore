@@ -3,3 +3,5 @@ data/*.json
 data/config.local.properties
 *.mp4
 *.zip
+data/
+derby.log
