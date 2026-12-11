@@ -56,7 +56,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.5.0</version>
                 <configuration>
-                    <mainClass>edu.navigator.ui.Main</mainClass>
+                    <mainClass>edu.navigator.ui.DesktopMain</mainClass>
                 </configuration>
             </plugin>
             <plugin>
@@ -71,8 +71,9 @@
                             <finalName>edunavigator</finalName>
                             <createDependencyReducedPom>false</createDependencyReducedPom>
                             <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer" />
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>edu.navigator.ui.Main</mainClass>
+                                    <mainClass>edu.navigator.ui.DesktopMain</mainClass>
                                 </transformer>
                             </transformers>
                             <filters>
