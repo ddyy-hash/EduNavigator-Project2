@@ -1,0 +1,58 @@
+[
+  {
+    "id": "COMP603",
+    "title": "Program Design and Construction",
+    "knowledgePoints": [
+      {
+        "id": "OOP",
+        "title": "Encapsulation and abstraction",
+        "description": "Encapsulation protects object state. Abstraction exposes a useful contract while hiding implementation detail.",
+        "titleZh": "封装与抽象",
+        "descriptionZh": "封装保护对象的状态。抽象只暴露有用的契约，隐藏实现细节。"
+      },
+      {
+        "id": "SOLID",
+        "title": "SOLID design principles",
+        "description": "Use focused classes and depend on interfaces. Prefer composition when concepts do not form a meaningful is-a relationship.",
+        "titleZh": "SOLID 设计原则",
+        "descriptionZh": "使用职责单一的类并依赖接口。当概念之间不构成有意义的 is-a 关系时，优先使用组合。"
+      },
+      {
+        "id": "COLLECTIONS",
+        "title": "Java collections",
+        "description": "Choose List for ordered records, Set for unique topic selections and Map for keyed progress summaries.",
+        "titleZh": "Java 集合",
+        "descriptionZh": "有序记录用 List，不重复的主题选择用 Set，按键汇总的进度用 Map。"
+      },
+      {
+        "id": "IO",
+        "title": "File I/O and persistence",
+        "description": "Use UTF-8 files to preserve data across runs. Validate input and replace complete files rather than write partial JSON.",
+        "titleZh": "文件 I/O 与持久化",
+        "descriptionZh": "使用 UTF-8 文件在多次运行之间保存数据。校验输入，并整体替换文件，而不是写入不完整的 JSON。"
+      }
+    ],
+    "titleZh": "程序设计与构建"
+  },
+  {
+    "id": "DATABASE",
+    "title": "Database Fundamentals",
+    "knowledgePoints": [
+      {
+        "id": "KEYS",
+        "title": "Primary and foreign keys",
+        "description": "A primary key identifies a row. A foreign key references another entity. Relate this concept to course-scoped topic IDs.",
+        "titleZh": "主键与外键",
+        "descriptionZh": "主键标识一行记录，外键引用另一个实体。可与按课程划分的知识点编号相对照。"
+      },
+      {
+        "id": "NORMALIZATION",
+        "title": "Normalization",
+        "description": "Reduce update anomalies using suitable relational decomposition. Compare persistence responsibilities with separation of concerns.",
+        "titleZh": "范式化",
+        "descriptionZh": "通过合适的关系分解减少更新异常。可与关注点分离中的持久化职责进行比较。"
+      }
+    ],
+    "titleZh": "数据库基础"
+  }
+]
