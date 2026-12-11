@@ -1,10 +1,7 @@
 package edu.navigator.ui;
 
 import edu.navigator.graph.PathStep;
-import edu.navigator.i18n.InvalidInputException;
 import edu.navigator.i18n.Language;
-import edu.navigator.model.KnowledgePoint;
-import edu.navigator.model.StudyPlan;
 import edu.navigator.quiz.MultipleChoiceQuestion;
 import edu.navigator.quiz.Question;
 import edu.navigator.quiz.TrueFalseQuestion;
@@ -155,9 +152,25 @@ final class LearningViews {
                         if (selected < 0) { window.notice("Select a plan first."); return; }
                         String id = (String) list.getValueAt(selected, 0);
                         window.job("Updating plan ...", () -> { app.plans().complete(id); return null; }, ignored -> plans());
-                    })), BorderLayout.SOUTH);
+                    }), button("AI study suggestion", () -> suggestPlan(courseId))), BorderLayout.SOUTH);
             window.showPage("Study plans", courseId + "  /  Shared course plans", panel, this::plans);
         });
+    }
+
+    private void suggestPlan(String courseId) {
+        var tutor = window.tutor();
+        if (tutor == null) { window.notice("Connect a provider in Tutor settings first."); return; }
+        var target = new JTextField(LocalDate.now().plusDays(7).toString(), 18);
+        var minutes = new JSpinner(new SpinnerNumberModel(30, 5, 480, 5));
+        if (!window.confirm("Request a study suggestion", form(new String[]{"Target date (YYYY-MM-DD)",
+                "Minutes per day"}, target, minutes))) return;
+        String deadline = target.getText();
+        int duration = (Integer) minutes.getValue();
+        String learner = window.user().getId();
+        window.job("Requesting a study suggestion ...",
+                () -> app.tutor().suggestPlan(tutor, learner, courseId, date(deadline), duration),
+                result -> JOptionPane.showMessageDialog(window, new JScrollPane(text(result.answer(), false, 15)),
+                        "Study suggestion", JOptionPane.INFORMATION_MESSAGE));
     }
 
     private void newPlan(String courseId) {
@@ -207,7 +220,13 @@ final class LearningViews {
         controls.add(row(search, ask, button("List materials", () ->
                 window.job("Loading materials ...", () -> app.knowledgeBase().documents(courseId), docs ->
                         display(output, docs.isEmpty() ? "No materials imported." : String.join("\n",
-                                docs.stream().map(doc -> doc.fileName() + "  (" + doc.chunkCount() + " passages)").toList()))))));
+                                docs.stream().map(doc -> doc.fileName() + "  (" + doc.chunkCount() + " passages)").toList())))),
+                button("Tutor history", () -> window.job("Loading tutor history ...", () -> app.tutor().history().stream()
+                        .filter(exchange -> exchange.courseId().equals(courseId)).toList(), history -> display(output,
+                        history.isEmpty() ? "No saved tutor responses for this course." : String.join("\n\n",
+                                history.stream().map(exchange -> exchange.createdAt().toLocalDate() + "  /  " + exchange.purpose()
+                                        + "  /  " + exchange.model() + "\n" + exchange.question() + "\n" + exchange.answer())
+                                        .toList()))))));
         panel.add(controls, BorderLayout.NORTH);
         panel.add(new JScrollPane(output));
         window.showPage("Materials & tutor", courseId + (window.tutor() == null ? "  /  Offline passage search" : "  /  Tutor configured"),

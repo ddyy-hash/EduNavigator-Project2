@@ -29,10 +29,13 @@ final class TeachingViews {
             JTable points = table(new String[]{"ID", "Topic", "Description"}, selected.getKnowledgePoints().stream()
                     .map(point -> new Object[]{point.getId(), point.getTitle(), point.getDescription()}).toList());
             JPanel panel = card(new BorderLayout(0, 9));
-            panel.add(row(button("New course", this::newCourse), button("Add topic", () -> addPoint(course)),
-                    button("Edit prerequisites", () -> prerequisites(course)),
-                    button("Question bank", () -> questionBank(course)), button("Manage materials", () -> documents(course)),
-                    button("Class progress", () -> classProgress(course))), BorderLayout.NORTH);
+            JPanel controls = column();
+            controls.add(row(button("New course", this::newCourse), button("Add topic", () -> addPoint(course)),
+                    button("Edit prerequisites", () -> prerequisites(course))));
+            controls.add(row(button("Question bank", () -> questionBank(course)),
+                    button("Manage materials", () -> documents(course)),
+                    button("Class progress", () -> classProgress(course))));
+            panel.add(controls, BorderLayout.NORTH);
             panel.add(new JScrollPane(points));
             window.showPage("Teaching workspace", course + "  /  Manage course content and review class progress", panel, this::show);
         });

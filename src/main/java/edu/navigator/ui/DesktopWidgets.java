@@ -68,7 +68,17 @@ final class DesktopWidgets {
             @Override public boolean isCellEditable(int row, int column) { return false; }
         };
         JTable table = new JTable(model);
-        table.setRowHeight(29);
+        table.setRowHeight(30);
+        table.setFillsViewportHeight(true);
+        table.setShowVerticalLines(false);
+        table.setGridColor(BORDER);
+        if (columns.length >= 2 && columns[1].equals("Topic")) {
+            table.getColumnModel().getColumn(0).setPreferredWidth(86);
+            table.getColumnModel().getColumn(1).setPreferredWidth(230);
+        }
+        if (columns.length == 4 && columns[3].equals("Question")) {
+            table.getColumnModel().getColumn(3).setPreferredWidth(310);
+        }
         table.setAutoCreateRowSorter(true);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getTableHeader().setReorderingAllowed(false);
@@ -77,6 +87,7 @@ final class DesktopWidgets {
 
     static JPanel form(String[] labels, JComponent... fields) {
         var form = new JPanel(new GridBagLayout());
+        form.setOpaque(false);
         var constraints = new GridBagConstraints();
         constraints.insets = new Insets(5, 8, 5, 8);
         constraints.anchor = GridBagConstraints.NORTHWEST;

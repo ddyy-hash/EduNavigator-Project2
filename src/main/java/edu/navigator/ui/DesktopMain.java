@@ -16,9 +16,16 @@ public final class DesktopMain {
             return;
         }
         Path directory = Path.of(System.getProperty("edunavigator.data", "data"));
-        System.setProperty("derby.stream.error.file", directory.toAbsolutePath().resolve("derby.log").toString());
+
         try {
+            java.nio.file.Files.createDirectories(directory);
+            System.setProperty("derby.stream.error.file", directory.toAbsolutePath().resolve("derby.log").toString());
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            var defaults = UIManager.getLookAndFeelDefaults();
+            var font = new javax.swing.plaf.FontUIResource("Segoe UI", java.awt.Font.PLAIN, 14);
+            for (Object key : java.util.Collections.list(defaults.keys())) {
+                if (defaults.get(key) instanceof javax.swing.plaf.FontUIResource) UIManager.put(key, font);
+            }
             DesktopServices services = DesktopServices.open(directory, System.getenv());
             SwingUtilities.invokeLater(() -> new DesktopWindow(services).setVisible(true));
         } catch (Exception failure) {
