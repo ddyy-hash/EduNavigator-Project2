@@ -27,6 +27,10 @@ public final class DesktopMain {
             for (Object key : java.util.Collections.list(defaults.keys())) {
                 if (defaults.get(key) instanceof javax.swing.plaf.FontUIResource) UIManager.put(key, font);
             }
+            UIManager.put("OptionPane.okButtonText", "OK");
+            UIManager.put("OptionPane.cancelButtonText", "Cancel");
+            UIManager.put("OptionPane.yesButtonText", "Yes");
+            UIManager.put("OptionPane.noButtonText", "No");
             DesktopServices services = DesktopServices.open(directory, System.getenv());
             SwingUtilities.invokeLater(() -> new DesktopWindow(services).setVisible(true));
         } catch (Exception failure) {
