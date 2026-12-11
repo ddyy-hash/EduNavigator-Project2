@@ -68,7 +68,7 @@ public final class PracticeService {
                 draft.options(), draft.correctIndex(), draft.trueAnswer(), draft.keywords(), draft.source());
         Question question = QuestionFactory.create(record);
         if (questions.findAll().stream().anyMatch(r -> r.id().equals(record.id()))) throw new InvalidInputException("quiz.duplicateId", record.id());
-        questions.save(record);
+        questions.save(QuestionFactory.toRecord(question, record.source()));
         return question;
     }
 

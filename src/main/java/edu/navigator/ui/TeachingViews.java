@@ -3,7 +3,6 @@ package edu.navigator.ui;
 import edu.navigator.auth.Permission;
 import edu.navigator.model.KnowledgePoint;
 import edu.navigator.quiz.Difficulty;
-import edu.navigator.quiz.QuestionRecord;
 import edu.navigator.quiz.QuestionType;
 import java.awt.*;
 import java.util.List;
@@ -109,10 +108,10 @@ final class TeachingViews {
     private void questionBank(String course) {
         run(Permission.MANAGE_QUESTIONS, "Loading questions ...", () -> app.practice().bank(course), questions -> {
             JTable list = table(new String[]{"Topic", "Type", "Difficulty", "Question"}, questions.stream()
-                    .map(q -> new Object[]{q.knowledgePointId(), q.type(), q.difficulty(), q.prompt()}).toList());
+                    .map(q -> new Object[]{q.knowledgePointId(), QuestionEditor.typeLabel(q.type()), q.difficulty(), q.prompt()}).toList());
             JPanel panel = card(new BorderLayout(0, 8));
             panel.add(new JScrollPane(list));
-            panel.add(row(button("Add true/false question", () -> addQuestion(course)),
+            panel.add(row(button("Add question", () -> addQuestion(course)),
                     button("Generate with tutor", () -> generateQuestion(course)), button("Back", this::show)), BorderLayout.SOUTH);
             window.showPage("Question bank", course + "  /  Questions used in adaptive practice", panel, this::show);
         });
@@ -121,21 +120,31 @@ final class TeachingViews {
     private void addQuestion(String course) {
         run(Permission.MANAGE_QUESTIONS, "Loading topics ...", () -> topicIds(course), ids -> {
             if (ids.length == 0) { window.notice("Add a knowledge point first."); return; }
-            var point = new JComboBox<>(ids);
-            var prompt = text("", true, 3);
-            var correct = new JComboBox<>(new String[]{"True", "False"});
-            var difficulty = new JComboBox<>(Difficulty.values());
-            var explanation = text("", true, 3);
-            if (window.confirm("Add true/false question", form(new String[]{"Topic", "Statement", "Correct answer",
-                    "Difficulty", "Explanation"}, point, new JScrollPane(prompt), correct, difficulty,
-                    new JScrollPane(explanation)))) {
-                var draft = new QuestionRecord(null, course, (String) point.getSelectedItem(), QuestionType.TRUE_FALSE,
-                        prompt.getText(), (Difficulty) difficulty.getSelectedItem(), explanation.getText(), List.of(),
-                        null, correct.getSelectedIndex() == 0, List.of(), "teacher");
-                run(Permission.MANAGE_QUESTIONS, "Saving question ...", () -> app.practice().addQuestion(draft),
-                        ignored -> questionBank(course));
-            }
+            editQuestion(course, new QuestionEditor(ids));
         });
+    }
+
+    private void editQuestion(String course, QuestionEditor editor) {
+        while (window.confirm("Add question", editor)) {
+            try {
+                var draft = editor.draft(course);
+                window.job("Saving question ...", () -> {
+                    window.require(Permission.MANAGE_QUESTIONS);
+                    return app.practice().addQuestion(draft);
+                }, ignored -> questionBank(course), failure -> {
+                    showQuestionError(failure);
+                    editQuestion(course, editor);
+                });
+                return;
+            } catch (IllegalArgumentException failure) {
+                showQuestionError(failure);
+            }
+        }
+    }
+
+    private void showQuestionError(Throwable failure) {
+        JOptionPane.showMessageDialog(window, window.messages.describe(failure), "Check question",
+                JOptionPane.WARNING_MESSAGE);
     }
 
     private void generateQuestion(String course) {

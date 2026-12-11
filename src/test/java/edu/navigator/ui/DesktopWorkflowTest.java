@@ -5,8 +5,12 @@ import edu.navigator.auth.Permission;
 import edu.navigator.auth.Role;
 import edu.navigator.i18n.InvalidInputException;
 import edu.navigator.quiz.MultipleChoiceQuestion;
+import edu.navigator.quiz.Difficulty;
+import edu.navigator.quiz.QuestionRecord;
+import edu.navigator.quiz.QuestionType;
 import java.time.LocalDate;
 import java.util.Map;
+import java.util.List;
 import java.util.Set;
 import org.junit.Rule;
 import org.junit.Test;
@@ -15,6 +19,22 @@ import static org.junit.Assert.*;
 
 public class DesktopWorkflowTest {
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
+
+    @Test public void authoredQuestionWithDefaultDifficultyRemainsUsableAfterRestart() throws Exception {
+        var data = temporary.getRoot().toPath();
+        String id;
+        try (DesktopServices desktop = DesktopServices.open(data, Map.of())) {
+            var question = desktop.app().practice().addQuestion(new QuestionRecord(null, "COMP603", "OOP",
+                    QuestionType.SHORT_ANSWER, "Explain encapsulation.", null, "", List.of(),
+                    null, null, List.of("state", "methods"), "teacher"));
+            id = question.id();
+        }
+        try (DesktopServices desktop = DesktopServices.open(data, Map.of())) {
+            var question = desktop.app().practice().find(id);
+            assertEquals(Difficulty.MEDIUM, question.difficulty());
+            assertTrue(question.grade("Hide state behind methods.").correct());
+        }
+    }
 
     @Test public void attemptsPersistAcrossRestartAndStayWithTheLearner() throws Exception {
         var data = temporary.getRoot().toPath();
