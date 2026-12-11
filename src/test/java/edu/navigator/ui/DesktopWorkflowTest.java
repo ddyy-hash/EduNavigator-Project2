@@ -1,0 +1,86 @@
+package edu.navigator.ui;
+
+import edu.navigator.auth.AuthService;
+import edu.navigator.auth.Permission;
+import edu.navigator.auth.Role;
+import edu.navigator.i18n.InvalidInputException;
+import edu.navigator.quiz.MultipleChoiceQuestion;
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.Set;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import static org.junit.Assert.*;
+
+public class DesktopWorkflowTest {
+    @Rule public TemporaryFolder temporary = new TemporaryFolder();
+
+    @Test public void attemptsPersistAcrossRestartAndStayWithTheLearner() throws Exception {
+        var data = temporary.getRoot().toPath();
+        String learnerId;
+        try (DesktopServices desktop = DesktopServices.open(data, Map.of())) {
+            var services = desktop.app();
+            learnerId = services.auth().login("student", AuthService.DEMO_PASSWORD).getId();
+            services.practice().submit(learnerId, "q-oop-1", "1");
+        }
+        try (DesktopServices desktop = DesktopServices.open(data, Map.of())) {
+            var services = desktop.app();
+            assertEquals(learnerId, services.auth().login("student", AuthService.DEMO_PASSWORD).getId());
+            assertEquals(1, services.study().history(learnerId).size());
+            String other = services.auth().login("teacher", AuthService.DEMO_PASSWORD).getId();
+            assertTrue(services.study().history(other).isEmpty());
+        }
+    }
+
+    @Test public void invalidPracticeInputDoesNotCreateAttempt() throws Exception {
+        try (DesktopServices desktop = DesktopServices.open(temporary.getRoot().toPath(), Map.of())) {
+            var services = desktop.app();
+            var learner = services.auth().login("student", AuthService.DEMO_PASSWORD);
+            var question = services.practice().bank("COMP603").stream()
+                    .filter(MultipleChoiceQuestion.class::isInstance).findFirst().orElseThrow();
+            assertFalse(services.practice().submit(learner.getId(), question.id(), "99").counted());
+            assertTrue(services.study().history(learner.getId()).isEmpty());
+        }
+    }
+
+    @Test public void learnersCannotAccessTeacherActions() throws Exception {
+        try (DesktopServices desktop = DesktopServices.open(temporary.getRoot().toPath(), Map.of())) {
+            var auth = desktop.app().auth();
+            var learner = auth.register("new_student", "New Student", "eight-chars", Role.STUDENT);
+            assertThrows(InvalidInputException.class, () -> auth.requires(learner, Permission.MANAGE_COURSES));
+        }
+    }
+
+    @Test public void reversePrerequisiteIsRejectedWithoutChangingStoredGraph() throws Exception {
+        try (DesktopServices desktop = DesktopServices.open(temporary.getRoot().toPath(), Map.of())) {
+            var graph = desktop.app().graph();
+            var before = graph.prerequisites("COMP603");
+            assertThrows(InvalidInputException.class, () -> graph.addPrerequisite("COMP603", "SOLID", "OOP"));
+            assertEquals(before, graph.prerequisites("COMP603"));
+        }
+    }
+
+    @Test public void planAcceptsMinimumDailyMinutesAndRejectsFour() throws Exception {
+        try (DesktopServices desktop = DesktopServices.open(temporary.getRoot().toPath(), Map.of())) {
+            var plans = desktop.app().plans();
+            var tomorrow = LocalDate.now().plusDays(1);
+            assertThrows(InvalidInputException.class, () -> plans.create("COMP603", Set.of("OOP"), tomorrow, 4));
+            assertEquals(5, plans.create("COMP603", Set.of("OOP"), tomorrow, 5).minutesPerDay());
+        }
+    }
+
+    @Test public void deletedSampleMaterialsStayDeletedAfterRestart() throws Exception {
+        var data = temporary.getRoot().toPath();
+        try (DesktopServices desktop = DesktopServices.open(data, Map.of())) {
+            var materials = desktop.app().knowledgeBase();
+            var initial = materials.documents("COMP603");
+            assertFalse(initial.isEmpty());
+            for (var document : initial) desktop.deleteMaterial(document.id());
+        }
+        try (DesktopServices desktop = DesktopServices.open(data, Map.of())) {
+            assertTrue(desktop.app().knowledgeBase().documents("COMP603").isEmpty());
+        }
+    }
+}
+
