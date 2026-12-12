@@ -72,6 +72,25 @@ public final class PracticeService {
         return question;
     }
 
+    /** Teacher action: replaces an existing question, keeping its id so practice history stays attached to it. */
+    public Question updateQuestion(QuestionRecord draft) throws IOException {
+        if (draft == null || draft.id() == null || draft.id().isBlank()) {
+            throw new InvalidInputException("quiz.questionNotFound", "");
+        }
+        Course course = courses.find(draft.courseId());
+        KnowledgePoint point = courses.findPoint(course.getId(), draft.knowledgePointId());
+        String id = draft.id().strip();
+        if (questions.findAll().stream().noneMatch(r -> r.id().equals(id))) {
+            throw new InvalidInputException("quiz.questionNotFound", id);
+        }
+        QuestionRecord record = new QuestionRecord(id, course.getId(), point.getId(), draft.type(), draft.prompt(),
+                draft.difficulty(), draft.explanation(), draft.options(), draft.correctIndex(), draft.trueAnswer(),
+                draft.keywords(), draft.source());
+        Question question = QuestionFactory.create(record);
+        questions.save(QuestionFactory.toRecord(question, record.source()));
+        return question;
+    }
+
     /** Mastery (0-100) per knowledge point of the course for one learner, in course order. */
     public Map<String, Double> masteryByPoint(String studentId, String courseId) throws IOException {
         Course course = courses.find(courseId);

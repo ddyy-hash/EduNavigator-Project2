@@ -26,7 +26,7 @@ The demo buttons fill in these credentials. New desktop registrations create a s
 - Work through adaptive multiple-choice, true/false and short-answer practice with inline feedback.
 - Create or complete a shared course study plan.
 - Search course notes offline. Tutor settings let you configure a session key for DeepSeek or Kimi. With a key, the app supports cited answers, study suggestions, tutor history and teacher question generation. Account, practice, plan, graph and material functions run offline.
-- Sign in as a teacher to add courses and topics, maintain prerequisite links, author all three question types, import TXT/Markdown/PDF materials and view class progress.
+- Sign in as a teacher to add courses and topics, maintain prerequisite links, author all three question types, correct an authored question in place, import TXT/Markdown/PDF materials and view class progress.
 
 ## Architecture and tests
 

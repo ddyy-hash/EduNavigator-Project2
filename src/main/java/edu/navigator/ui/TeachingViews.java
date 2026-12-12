@@ -3,6 +3,8 @@ package edu.navigator.ui;
 import edu.navigator.auth.Permission;
 import edu.navigator.model.KnowledgePoint;
 import edu.navigator.quiz.Difficulty;
+import edu.navigator.quiz.Question;
+import edu.navigator.quiz.QuestionFactory;
 import edu.navigator.quiz.QuestionType;
 import java.awt.*;
 import java.util.List;
@@ -112,6 +114,11 @@ final class TeachingViews {
             JPanel panel = card(new BorderLayout(0, 8));
             panel.add(new JScrollPane(list));
             panel.add(row(button("Add question", () -> addQuestion(course)),
+                    button("Edit selected", () -> {
+                        int row = list.getSelectedRow();
+                        if (row < 0) { window.notice("Select a question first."); return; }
+                        editSelected(course, questions.get(list.convertRowIndexToModel(row)));
+                    }),
                     button("Generate with tutor", () -> generateQuestion(course)), button("Back", this::show)), BorderLayout.SOUTH);
             window.showPage("Question bank", course + "  /  Questions used in adaptive practice", panel, this::show);
         });
@@ -124,16 +131,28 @@ final class TeachingViews {
         });
     }
 
+    private void editSelected(String course, Question question) {
+        run(Permission.MANAGE_QUESTIONS, "Loading topics ...", () -> topicIds(course), ids -> {
+            if (ids.length == 0) { window.notice("Add a knowledge point first."); return; }
+            var record = QuestionFactory.toRecord(question, "teacher");
+            editQuestion(course, new QuestionEditor(ids, record), "Edit question", true);
+        });
+    }
+
     private void editQuestion(String course, QuestionEditor editor) {
-        while (window.confirm("Add question", editor)) {
+        editQuestion(course, editor, "Add question", false);
+    }
+
+    private void editQuestion(String course, QuestionEditor editor, String title, boolean update) {
+        while (window.confirm(title, editor)) {
             try {
                 var draft = editor.draft(course);
                 window.job("Saving question ...", () -> {
                     window.require(Permission.MANAGE_QUESTIONS);
-                    return app.practice().addQuestion(draft);
+                    return update ? app.practice().updateQuestion(draft) : app.practice().addQuestion(draft);
                 }, ignored -> questionBank(course), failure -> {
                     showQuestionError(failure);
-                    editQuestion(course, editor);
+                    editQuestion(course, editor, title, update);
                 });
                 return;
             } catch (IllegalArgumentException failure) {

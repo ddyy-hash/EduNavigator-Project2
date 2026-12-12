@@ -1,5 +1,6 @@
 package edu.navigator.ui;
 
+import edu.navigator.quiz.Difficulty;
 import edu.navigator.quiz.MultipleChoiceQuestion;
 import edu.navigator.quiz.QuestionFactory;
 import edu.navigator.quiz.QuestionType;
@@ -37,6 +38,18 @@ public class QuestionEditorTest {
                 () -> QuestionEditor.draft("COMP603", "OOP", QuestionType.MULTIPLE_CHOICE,
                         "Which modifier?", null, "", "public\nprivate", "second"));
         assertTrue(failure.getMessage().contains("option number"));
+    }
+
+    @Test public void existingQuestionPrefillsEditorAndKeepsItsId() {
+        var existing = new edu.navigator.quiz.QuestionRecord("q-edit", "COMP603", "OOP",
+                QuestionType.MULTIPLE_CHOICE, "Which modifier limits visibility?", Difficulty.EASY, "private",
+                java.util.List.of("public", "private"), 1, null, java.util.List.of(), "teacher");
+        var draft = new QuestionEditor(new String[]{"OOP"}, existing).draft("COMP603");
+        assertEquals("q-edit", draft.id());
+        assertEquals("Which modifier limits visibility?", draft.prompt());
+        assertEquals(Difficulty.EASY, draft.difficulty());
+        assertEquals(Integer.valueOf(1), draft.correctIndex());
+        assertEquals(java.util.List.of("public", "private"), draft.options());
     }
 
     private edu.navigator.quiz.QuestionRecord identified(edu.navigator.quiz.QuestionRecord draft) {

@@ -131,6 +131,25 @@ public class DesktopWorkflowTest {
         }
     }
 
+    @Test public void editedQuestionReplacesStoredRecordAndSurvivesRestart() throws Exception {
+        var data = temporary.getRoot().toPath();
+        String id;
+        try (DesktopServices desktop = DesktopServices.open(data, Map.of())) {
+            var practice = desktop.app().practice();
+            id = practice.addQuestion(new QuestionRecord(null, "COMP603", "OOP", QuestionType.TRUE_FALSE,
+                    "A class is a blueprint.", Difficulty.EASY, "", List.of(), null, true, List.of(), "teacher")).id();
+            practice.updateQuestion(new QuestionRecord(id, "COMP603", "OOP", QuestionType.TRUE_FALSE,
+                    "An object is an instance of a class.", Difficulty.MEDIUM, "Updated", List.of(), null, true,
+                    List.of(), "teacher"));
+        }
+        try (DesktopServices desktop = DesktopServices.open(data, Map.of())) {
+            var practice = desktop.app().practice();
+            assertEquals("An object is an instance of a class.", practice.find(id).prompt());
+            assertEquals(Difficulty.MEDIUM, practice.find(id).difficulty());
+            assertEquals(1, practice.bank("COMP603").stream().filter(question -> question.id().equals(id)).count());
+        }
+    }
+
     @Test public void deletedSampleMaterialsStayDeletedAfterRestart() throws Exception {
         var data = temporary.getRoot().toPath();
         try (DesktopServices desktop = DesktopServices.open(data, Map.of())) {

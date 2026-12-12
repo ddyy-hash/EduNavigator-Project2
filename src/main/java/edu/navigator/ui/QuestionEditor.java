@@ -20,35 +20,63 @@ final class QuestionEditor extends JPanel {
     private final JTextArea keywords = text("", true, 4);
     private final JTextField optionNumber = new JTextField(8);
     private final JComboBox<String> truth = new JComboBox<>(new String[]{"True", "False"});
+    private final CardLayout answersLayout = new CardLayout();
+    private final JPanel answers = new JPanel(answersLayout);
+    private final String questionId;
 
     QuestionEditor(String[] topics) {
+        this(topics, null);
+    }
+
+    /** Builds an empty editor, or one that starts from an existing question when {@code existing} is not null. */
+    QuestionEditor(String[] topics, QuestionRecord existing) {
         super(new BorderLayout(0, 7));
+        questionId = existing == null ? null : existing.id();
         topic = new JComboBox<>(topics);
         type.setRenderer((list, value, index, selected, focused) -> new DefaultListCellRenderer()
                 .getListCellRendererComponent(list, typeLabel(value), index, selected, focused));
         difficulty.setSelectedItem(Difficulty.MEDIUM);
         add(form(new String[]{"Topic", "Question type", "Difficulty", "Question", "Explanation"},
                 topic, type, difficulty, new JScrollPane(prompt), new JScrollPane(explanation)), BorderLayout.NORTH);
-        CardLayout layout = new CardLayout();
-        JPanel answers = new JPanel(layout);
         answers.add(form(new String[]{"Options (one per line)", "Correct option number"},
                 new JScrollPane(options), optionNumber), QuestionType.MULTIPLE_CHOICE.name());
         answers.add(form(new String[]{"Correct answer"}, truth), QuestionType.TRUE_FALSE.name());
         answers.add(form(new String[]{"Keywords (one per line)"}, new JScrollPane(keywords)), QuestionType.SHORT_ANSWER.name());
         add(answers, BorderLayout.CENTER);
-        type.addActionListener(event -> layout.show(answers, ((QuestionType) type.getSelectedItem()).name()));
+        type.addActionListener(event -> answersLayout.show(answers, ((QuestionType) type.getSelectedItem()).name()));
+        if (existing != null) fill(existing);
+    }
+
+    private void fill(QuestionRecord existing) {
+        if (existing.knowledgePointId() != null) topic.setSelectedItem(existing.knowledgePointId());
+        type.setSelectedItem(existing.type());
+        difficulty.setSelectedItem(existing.difficulty() == null ? Difficulty.MEDIUM : existing.difficulty());
+        prompt.setText(existing.prompt() == null ? "" : existing.prompt());
+        explanation.setText(existing.explanation() == null ? "" : existing.explanation());
+        options.setText(String.join("\n", existing.options()));
+        keywords.setText(String.join("\n", existing.keywords()));
+        if (existing.correctIndex() != null && existing.correctIndex() >= 0) {
+            optionNumber.setText(String.valueOf(existing.correctIndex() + 1));
+        }
+        truth.setSelectedItem(Boolean.FALSE.equals(existing.trueAnswer()) ? "False" : "True");
+        answersLayout.show(answers, existing.type().name());
     }
 
     QuestionRecord draft(String course) {
         QuestionType kind = (QuestionType) type.getSelectedItem();
         String values = kind == QuestionType.SHORT_ANSWER ? keywords.getText() : options.getText();
         String answer = kind == QuestionType.TRUE_FALSE ? truth.getItemAt(truth.getSelectedIndex()) : optionNumber.getText();
-        return draft(course, (String) topic.getSelectedItem(), kind, prompt.getText(),
+        return draft(questionId, course, (String) topic.getSelectedItem(), kind, prompt.getText(),
                 (Difficulty) difficulty.getSelectedItem(), explanation.getText(), values, answer);
     }
 
     static QuestionRecord draft(String course, String topic, QuestionType type, String prompt, Difficulty difficulty,
                                 String explanation, String values, String answer) {
+        return draft(null, course, topic, type, prompt, difficulty, explanation, values, answer);
+    }
+
+    static QuestionRecord draft(String id, String course, String topic, QuestionType type, String prompt,
+                                Difficulty difficulty, String explanation, String values, String answer) {
         return switch (type) {
             case MULTIPLE_CHOICE -> {
                 List<String> options = lines(values);
@@ -61,12 +89,12 @@ final class QuestionEditor extends JPanel {
                 if (correct < 1 || correct > options.size()) {
                     throw new IllegalArgumentException("Enter the number of an option shown above.");
                 }
-                yield new QuestionRecord(null, course, topic, type, prompt, difficulty, explanation,
+                yield new QuestionRecord(id, course, topic, type, prompt, difficulty, explanation,
                         options, correct - 1, null, List.of(), "teacher");
             }
-            case TRUE_FALSE -> new QuestionRecord(null, course, topic, type, prompt, difficulty, explanation,
+            case TRUE_FALSE -> new QuestionRecord(id, course, topic, type, prompt, difficulty, explanation,
                     List.of(), null, Boolean.valueOf(answer), List.of(), "teacher");
-            case SHORT_ANSWER -> new QuestionRecord(null, course, topic, type, prompt, difficulty, explanation,
+            case SHORT_ANSWER -> new QuestionRecord(id, course, topic, type, prompt, difficulty, explanation,
                     List.of(), null, null, lines(values), "teacher");
         };
     }
