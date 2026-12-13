@@ -28,6 +28,18 @@ public final class TutorService {
     public TutorExchange suggestPlan(AiTutor tutor, String courseId, LocalDate target, int minutes) throws IOException {
         return suggestPlan(tutor, PracticeRecord.DEFAULT_STUDENT, courseId, target, minutes);
     }
+
+    /** Explains one graded practice answer. The grade itself stays deterministic; the tutor only comments. */
+    public TutorExchange explainAnswer(AiTutor tutor, String studentId, String courseId, String prompt,
+                                       String given, boolean correct) throws IOException {
+        if (prompt == null || prompt.isBlank()) throw new InvalidInputException("error.question.blank");
+        if (given == null || given.isBlank()) throw new InvalidInputException("quiz.answerBlank");
+        String question = "A learner answered this practice question: \"" + prompt + "\". Their answer was: \""
+                + given + "\". The system graded it " + (correct ? "correct" : "incorrect")
+                + ". In at most three sentences, explain why it is " + (correct ? "right" : "wrong")
+                + " and name one thing to review. Do not change the grade.";
+        return query(tutor, studentId, courseId, "ANSWER_FEEDBACK", question);
+    }
     /** The plan context uses this student's own attempts, so two learners get different priorities. */
     public TutorExchange suggestPlan(AiTutor tutor, String studentId, String courseId, LocalDate target, int minutes) throws IOException {
         if (target == null || target.isBefore(LocalDate.now())) throw new InvalidInputException("error.date.past");

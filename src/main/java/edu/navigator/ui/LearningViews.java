@@ -90,6 +90,12 @@ final class LearningViews {
         lower.add(feedback);
         JButton next = button("Next question", this::practice);
         next.setEnabled(false);
+        JButton explain = button("Explain with tutor", () -> { });
+        explain.setEnabled(false);
+        explain.setToolTipText("Connect a provider in Tutor settings first.");
+        String[] given = {""};
+        boolean[] gradedCorrect = {false};
+        boolean[] hasGrade = {false};
         JButton submit = new JButton("Submit answer");
         submit.addActionListener(event -> {
             if (window.busy()) return;
@@ -103,10 +109,32 @@ final class LearningViews {
                     submit.setEnabled(false);
                     next.setEnabled(true);
                     next.requestFocusInWindow();
+                    given[0] = answer;
+                    gradedCorrect[0] = result.correct();
+                    hasGrade[0] = true;
+                    explain.setEnabled(window.tutor() != null);
                 }
             });
         });
-        lower.add(row(submit, next, button("Back to overview", this::overview)));
+        explain.addActionListener(event -> {
+            var tutor = window.tutor();
+            if (tutor == null || !hasGrade[0]) { window.notice("Connect a provider in Tutor settings first."); return; }
+            StringBuilder detail = new StringBuilder(question.prompt());
+            if (question instanceof MultipleChoiceQuestion choice) {
+                for (int i = 0; i < choice.options().size(); i++) {
+                    detail.append("\n").append(MultipleChoiceQuestion.letter(i)).append(") ").append(choice.options().get(i));
+                }
+            } else if (question instanceof TrueFalseQuestion) {
+                detail.append("\nTrue or false.");
+            }
+            window.job("Asking the tutor ...",
+                    () -> app.tutor().explainAnswer(tutor, learner, question.courseId(), detail.toString(), given[0], gradedCorrect[0]),
+                    exchange -> {
+                        feedback.append("\n\nTutor: " + exchange.answer());
+                        feedback.setCaretPosition(feedback.getDocument().getLength());
+                    });
+        });
+        lower.add(row(submit, explain, next, button("Back to overview", this::overview)));
         panel.add(new JScrollPane(answers), BorderLayout.CENTER);
         panel.add(lower, BorderLayout.SOUTH);
         window.showPage("Adaptive practice", question.courseId() + "  /  One question at a time", panel, this::practice);

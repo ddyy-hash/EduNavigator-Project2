@@ -65,6 +65,32 @@ class PlanAndTutorServiceTest {
         assertThrows(IllegalArgumentException.class, () -> tutor.suggestPlan(fake, "alice", "JAVA", LocalDate.now().plusDays(3), 2));
     }
 
+    @Test void explainsOneGradedAnswerAndRecordsFeedbackPurpose() throws Exception {
+        CourseService courses = courses();
+        var practice = new StudyService(new FilePracticeRepository(Files.createTempDirectory("practice").resolve("practice.json")), courses);
+        var history = new FileHistoryRepository(Files.createTempDirectory("history").resolve("history.json"));
+        var tutor = new TutorService(courses, practice, history);
+        StringBuilder asked = new StringBuilder();
+        AiTutor fake = new AiTutor() {
+            public String answer(String question, String context) {
+                assertTrue(context.contains("OOP: Encapsulation"));
+                asked.append(question);
+                return "Encapsulation keeps state private; review access modifiers.";
+            }
+            public String providerName() { return "test"; }
+            public String modelName() { return "test-model"; }
+        };
+        TutorExchange exchange = tutor.explainAnswer(fake, "alice", "JAVA", "What protects object state?", "9", false);
+        assertEquals("ANSWER_FEEDBACK", exchange.purpose());
+        assertTrue(asked.toString().contains("What protects object state?"));
+        assertTrue(asked.toString().contains("\"9\""));
+        assertTrue(asked.toString().contains("incorrect"));
+        assertTrue(asked.toString().contains("Do not change the grade"));
+        assertEquals(1, tutor.history().size());
+        assertThrows(IllegalArgumentException.class,
+                () -> tutor.explainAnswer(fake, "alice", "JAVA", "What protects object state?", " ", false));
+    }
+
     @Test void rejectsBlankTutorAnswerBeforeWritingHistory() throws Exception {
         CourseService courses = courses();
         var practice = new StudyService(new FilePracticeRepository(Files.createTempDirectory("practice").resolve("practice.json")), courses);
